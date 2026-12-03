@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using TaskManagement.Api.Auth;
 using TaskManagement.Api.Data;
 using TaskManagement.Api.Models;
+using TaskManagement.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddScoped<TaskService>();
 builder.Services.AddIdentityCore<ApplicationUser>(options => options.User.RequireUniqueEmail = true)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>()

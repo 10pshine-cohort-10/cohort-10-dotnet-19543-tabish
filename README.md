@@ -84,10 +84,48 @@ Invoke-RestMethod "$baseUrl/register" -Method Post -ContentType 'application/jso
 $login = @{ userName = $username; password = $password } | ConvertTo-Json
 $session = Invoke-RestMethod "$baseUrl/login" -Method Post -ContentType 'application/json' -Body $login
 Invoke-RestMethod "$baseUrl/profile" -Headers @{ Authorization = "Bearer $($session.token)" }
-Remove-Variable password, registration, login, session
+Remove-Variable password, registration, login
 ```
 
 Admin login uses the same login endpoint with the configured admin username and password. Registration accepts only username, email, and password and always assigns `User`. Invalid requests return 400, duplicate accounts 409, and invalid credentials or unauthenticated profile requests 401. Soft-deleted users cannot log in or use previously issued tokens. Use HTTPS outside local development.
+
+### Tasks API
+
+All task endpoints require a bearer token. Admins manage all active tasks; users manage only tasks assigned to themselves. The creator is taken from the token and cannot be changed.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/tasks?status=0&priority=2` | List tasks, with optional filters |
+| GET | `/api/tasks/{id}` | Task details |
+| POST | `/api/tasks` | Create a task |
+| PUT | `/api/tasks/{id}` | Replace editable task fields |
+| DELETE | `/api/tasks/{id}` | Soft delete a task |
+| GET | `/api/users` | Active user IDs and usernames (Admin only) |
+
+Status values: `0` Pending, `1` InProgress, `2` Completed. Priority values: `0` Low, `1` Medium, `2` High. Status defaults to Pending and priority to Low when omitted. List filters also accept enum names.
+
+Title (200 characters) and assigned user ID are required. Description (2000 characters), category (100 characters), and due date are optional. Use an ISO 8601 date, such as `2026-12-31T17:00:00Z`, or `null`. PUT uses the same fields as POST; omitted optional fields are cleared. Creator ID and deletion state are not accepted in requests.
+
+After login, keep `$session` from the authentication example and run:
+
+```powershell
+$headers = @{ Authorization = "Bearer $($session.token)" }
+$profile = Invoke-RestMethod 'http://localhost:5223/api/auth/profile' -Headers $headers
+$body = @{
+    title = 'Review project setup'
+    status = 0
+    priority = 1
+    assignedUserId = $profile.id
+} | ConvertTo-Json
+$task = Invoke-RestMethod 'http://localhost:5223/api/tasks' -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+Invoke-RestMethod "http://localhost:5223/api/tasks/$($task.id)" -Headers $headers
+Invoke-RestMethod 'http://localhost:5223/api/tasks?status=0&priority=1' -Headers $headers
+Invoke-RestMethod "http://localhost:5223/api/tasks/$($task.id)" -Method Put -Headers $headers -ContentType 'application/json' -Body $body
+Invoke-RestMethod "http://localhost:5223/api/tasks/$($task.id)" -Method Delete -Headers $headers
+Remove-Variable headers, session
+```
+
+For admin assignment, get an active user's ID from `/api/users` and use it as `assignedUserId`. Invalid input returns 400, forbidden assignment or user-list access 403, and missing, deleted, or another user's tasks 404. Successful creation returns 201; deletion returns 204. Deleted tasks stay in the database and disappear from normal queries.
 
 ### Frontend
 
