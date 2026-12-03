@@ -1,0 +1,61 @@
+.auth-page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+.auth-card, .content-card {
+  width: 100%;
+  padding: 2rem;
+  border: 1px solid #dce3ed;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.auth-card { max-width: 28rem; }
+.brand { color: #2455a4; font-weight: 700; text-decoration: none; }
+.auth-card .brand { margin-bottom: 1.5rem; }
+.intro, .field-help { color: #526078; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+label { display: block; margin-bottom: 0.35rem; font-weight: 600; }
+input {
+  display: block;
+  width: 100%;
+  min-height: 2.8rem;
+  margin-bottom: 1.1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #aebacc;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #17243b;
+}
+.field-help { margin-top: -0.6rem; font-size: 0.85rem; }
+fieldset button { width: 100%; margin-top: 0.4rem; }
+.form-footer { text-align: center; margin: 1.5rem 0 0; }
+.error, .message, .success { padding: 0.75rem; border-radius: 0.4rem; overflow-wrap: anywhere; }
+.error { color: #8a1c25; background: #fff0f1; border: 1px solid #edb5ba; }
+.message { color: #24476e; background: #edf3fc; }
+.success { color: #1f5939; background: #eaf6ee; }
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem max(1rem, calc((100% - 68rem) / 2));
+  background: #fff;
+  border-bottom: 1px solid #dce3ed;
+}
+nav { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+nav a { color: #526078; text-decoration: none; font-weight: 600; }
+nav a.active { color: #2455a4; text-decoration: underline; }
+.workspace { max-width: 70rem; margin: 2rem auto; padding: 0 1rem; }
+.profile-details { display: grid; grid-template-columns: 8rem 1fr; gap: 0.8rem 1rem; margin: 1.5rem 0; }
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .site-header { align-items: flex-start; flex-direction: column; }
+  nav { gap: 0.9rem; }
+  nav button { padding: 0.4rem 0.7rem; }
+  .auth-card, .content-card { padding: 1.5rem; }
+  .profile-details { grid-template-columns: 1fr; gap: 0.2rem; }
+  dd { margin-bottom: 0.75rem; }
+}
