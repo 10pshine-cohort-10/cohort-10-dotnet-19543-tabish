@@ -139,11 +139,18 @@ The built-in exception handler returns a generic HTTP 500 problem response with 
 
 ```sh
 cd frontend
+cp .env.example .env
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, usually http://localhost:5173.
+Open http://localhost:5173. In PowerShell, use `Copy-Item .env.example .env` to copy the example configuration.
+
+`VITE_API_URL` in `frontend/.env` is the API base URL, including `/api`. Restart Vite after changing it. Vite variables are public browser configuration; never put secrets in them. Start the backend using the database and authentication instructions above. Development CORS allows only `http://localhost:5173`; use this hostname and port for the frontend.
+
+Sign up at `/signup`, then log in at `/login`. Dashboard and Tasks are placeholders. `/profile` shows username, email, and roles from the API. The JWT is stored in `sessionStorage` and restored through the profile endpoint after a page refresh. Logout, token expiration, and a protected request returning 401 clear the session and redirect to login. Backend authorization remains responsible for permissions.
+
+For production hosting, configure the public API URL before `npm run build` and serve `index.html` for frontend routes such as `/profile`. Use HTTPS and configure any required production origin explicitly; development CORS is disabled outside Development.
 
 If PowerShell blocks `npm`, use `npm.cmd`.
 

@@ -1,12 +1,43 @@
+import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth/AuthContext'
+import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
+import ProfilePage from './pages/ProfilePage'
 import './App.css'
 
-function App() {
+function ProtectedLayout() {
+  const { user, logout } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
   return (
-    <main className="welcome">
-      <p className="brand">10Pearls Shine</p>
-      <h1>Task Management Tool</h1>
-      <p>Welcome to your task management workspace.</p>
-    </main>
+    <>
+      <header className="site-header">
+        <NavLink className="brand" to="/dashboard">10Pearls Shine</NavLink>
+        <nav aria-label="Main navigation">
+          <NavLink to="/dashboard">Dashboard</NavLink>
+          <NavLink to="/tasks">Tasks</NavLink>
+          <NavLink to="/profile">Profile</NavLink>
+          <button className="secondary" onClick={() => logout()}>Log out</button>
+        </nav>
+      </header>
+      <main className="workspace"><Outlet /></main>
+    </>
+  )
+}
+
+function App() {
+  const { loading, user } = useAuth()
+  if (loading) return <main className="auth-page"><p role="status">Checking your session…</p></main>
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route element={<ProtectedLayout />}>
+        <Route path="/dashboard" element={<section className="content-card"><h1>Dashboard</h1><p>Welcome, {user?.userName}. Dashboard statistics will be added in a future update.</p></section>} />
+        <Route path="/tasks" element={<section className="content-card"><h1>Tasks</h1><p>Your task management screen will be added in a future update.</p></section>} />
+        <Route path="/profile" element={<ProfilePage />} />
+      </Route>
+      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
+    </Routes>
   )
 }
 

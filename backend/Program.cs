@@ -90,6 +90,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options => options.AddPolicy("FrontendDevelopment", policy =>
+        policy.WithOrigins("http://localhost:5173")
+            .WithMethods("GET", "POST", "PUT", "DELETE")
+            .WithHeaders("Content-Type", "Authorization")));
+}
 
 await using var app = builder.Build();
 
@@ -110,6 +117,10 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
+}
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("FrontendDevelopment");
 }
 app.UseAuthentication();
 app.UseAuthorization();
