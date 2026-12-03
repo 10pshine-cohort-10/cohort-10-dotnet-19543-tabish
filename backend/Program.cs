@@ -1,14 +1,31 @@
 using System.Data.Common;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
+using Serilog.Events;
 using TaskManagement.Api.Auth;
 using TaskManagement.Api.Data;
 using TaskManagement.Api.Models;
 using TaskManagement.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+const int retainedLogFileCount = 7;
+builder.Services.AddSerilog(configuration => configuration
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    // Framework database and authentication errors can contain sensitive values.
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Fatal)
+    .MinimumLevel.Override("Microsoft.AspNetCore.Authentication", LogEventLevel.Fatal)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(
+        Path.Combine(builder.Environment.ContentRootPath, "logs", "app-.log"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: retainedLogFileCount));
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -74,13 +91,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 
-var app = builder.Build();
+await using var app = builder.Build();
 
-app.UseExceptionHandler(handler => handler.Run(async context =>
+app.UseExceptionHandler(new ExceptionHandlerOptions
 {
-    await Results.Problem("The request could not be completed. Please try again later.",
-        statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
-}));
+    SuppressDiagnosticsCallback = _ => true,
+    ExceptionHandler = async context =>
+    {
+        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        app.Logger.LogError("Unexpected application error {ExceptionType}. Trace ID: {TraceId}",
+            exception?.GetType().FullName ?? "Unknown", context.TraceIdentifier);
+        await Results.Problem("The request could not be completed. Please try again later.",
+            statusCode: StatusCodes.Status500InternalServerError,
+            extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier })
+            .ExecuteAsync(context);
+    }
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
@@ -113,5 +139,8 @@ catch (DbUpdateException)
     Environment.ExitCode = 1;
     return;
 }
+
+app.Lifetime.ApplicationStarted.Register(() =>
+    app.Logger.LogInformation("Application started in {Environment}", app.Environment.EnvironmentName));
 
 await app.RunAsync();

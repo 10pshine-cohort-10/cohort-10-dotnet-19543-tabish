@@ -127,6 +127,14 @@ Remove-Variable headers, session
 
 For admin assignment, get an active user's ID from `/api/users` and use it as `assignedUserId`. Invalid input returns 400, forbidden assignment or user-list access 403, and missing, deleted, or another user's tasks 404. Successful creation returns 201; deletion returns 204. Deleted tasks stay in the database and disappear from normal queries.
 
+### Logging and errors
+
+Serilog writes to the console and `backend/logs/app-YYYYMMDD.log`. Files roll daily; the latest seven files are kept. The backend needs write access to its logs directory. Generated logs are ignored by Git.
+
+Application events use `ILogger` and include account IDs and task IDs. Passwords, tokens, request bodies, and task text are excluded. Unexpected errors are logged once with the exception type and a trace ID; raw exception messages are excluded because they can contain sensitive values. Framework database and authentication diagnostics are suppressed for the same reason.
+
+The built-in exception handler returns a generic HTTP 500 problem response with a trace ID for matching the log entry. Validation and authorization responses (400, 401, 403, and 404) keep their existing behavior.
+
 ### Frontend
 
 ```sh

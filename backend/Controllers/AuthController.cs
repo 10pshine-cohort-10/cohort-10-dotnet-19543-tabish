@@ -16,7 +16,8 @@ public class AuthController(
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
     AppDbContext db,
-    JwtTokenService tokens) : ControllerBase
+    JwtTokenService tokens,
+    ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
@@ -47,10 +48,12 @@ public class AuthController(
         var roleResult = await users.AddToRoleAsync(user, AppRoles.User);
         if (!roleResult.Succeeded)
         {
+            logger.LogError("Registration could not assign the User role for user {UserId}", user.Id);
             return Problem("Registration could not be completed.", statusCode: StatusCodes.Status500InternalServerError);
         }
 
         await transaction.CommitAsync();
+        logger.LogInformation("User registration succeeded for user {UserId}", user.Id);
         return StatusCode(StatusCodes.Status201Created, new { message = "Registration successful." });
     }
 
@@ -60,16 +63,19 @@ public class AuthController(
         var user = await users.FindByNameAsync(request.UserName.Trim());
         if (user is null || user.IsDeleted)
         {
+            logger.LogWarning("User login failed");
             return Unauthorized(new { message = "Invalid username or password." });
         }
 
         var result = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
+            logger.LogWarning("User login failed");
             return Unauthorized(new { message = "Invalid username or password." });
         }
 
         var roles = await users.GetRolesAsync(user);
+        logger.LogInformation("User login succeeded for user {UserId}", user.Id);
         return Ok(tokens.CreateToken(user, roles));
     }
 

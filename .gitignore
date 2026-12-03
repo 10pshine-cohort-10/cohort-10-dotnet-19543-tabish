@@ -26,6 +26,7 @@ dist/
 *.key
 
 # Generated and local files
+**/logs/
 *.log
 .DS_Store
 Thumbs.db
