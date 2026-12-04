@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TaskManagement.Api.Auth;
 using TaskManagement.Api.Data;
@@ -32,26 +33,42 @@ public class AuthController(
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var user = new ApplicationUser { UserName = username, Email = email };
-        var result = await users.CreateAsync(user, request.Password);
-        if (!result.Succeeded)
+        try
         {
-            if (result.Errors.Any(error => error.Code is "DuplicateUserName" or "DuplicateEmail"))
+            var user = new ApplicationUser { UserName = username, Email = email };
+            var result = await users.CreateAsync(user, request.Password);
+            if (!result.Succeeded)
             {
-                return Conflict(new { message = "Username or email is already registered." });
+                if (result.Errors.Any(error => error.Code is "DuplicateUserName" or "DuplicateEmail"))
+                {
+                    return Conflict(new { message = "Username or email is already registered." });
+                }
+
+                return BadRequest(new { errors = result.Errors.Select(error => error.Description) });
             }
 
-            return BadRequest(new { errors = result.Errors.Select(error => error.Description) });
-        }
+            var roleResult = await users.AddToRoleAsync(user, AppRoles.User);
+            if (!roleResult.Succeeded)
+            {
+                return Problem("Registration could not be completed.", statusCode: StatusCodes.Status500InternalServerError);
+            }
 
-        var roleResult = await users.AddToRoleAsync(user, AppRoles.User);
-        if (!roleResult.Succeeded)
+            await transaction.CommitAsync();
+            return StatusCode(StatusCodes.Status201Created, new { message = "Registration successful." });
+        }
+        catch (DbUpdateException exception) when (IsDuplicateEmail(exception))
         {
-            return Problem("Registration could not be completed.", statusCode: StatusCodes.Status500InternalServerError);
+            await transaction.RollbackAsync();
+            return Conflict(new { message = "Username or email is already registered." });
         }
+    }
 
-        await transaction.CommitAsync();
-        return StatusCode(StatusCodes.Status201Created, new { message = "Registration successful." });
+    private static bool IsDuplicateEmail(DbUpdateException exception)
+    {
+        // SQL Server uses 2601 and 2627 for duplicate keys; match the email index specifically.
+        return exception.InnerException is SqlException sqlException
+            && sqlException.Errors.Cast<SqlError>().Any(error => error.Number is 2601 or 2627
+                && error.Message.Contains("'EmailIndex'", StringComparison.Ordinal));
     }
 
     [HttpPost("login")]
