@@ -41,7 +41,9 @@ public abstract class IntegrationTest : IAsyncLifetime
         using var profile = await SendAsync(HttpMethod.Get, "/api/auth/profile", token);
         Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
         var data = await profile.Content.ReadFromJsonAsync<JsonElement>();
-        return (data.GetProperty("id").GetString()!, name, token);
+        var id = data.GetProperty("id").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(id));
+        return (id!, name, token);
     }
 
     protected async Task<string> LoginAsync(string name, string password)
