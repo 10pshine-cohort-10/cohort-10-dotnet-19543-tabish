@@ -4,6 +4,8 @@ Cohort 10 - .NET Fullstack assignment for Tabish Khalil.
 
 ASP.NET Core (.NET 10) API and React frontend built with Vite and JavaScript.
 
+Backend: SQL Server, EF Core 10, ASP.NET Core Identity, JWT bearer authentication, and Serilog. Frontend: React, Vite, React Router, and plain CSS. Tests: xUnit and Coverlet.
+
 ## Prerequisites
 
 - .NET 10 SDK
@@ -180,6 +182,44 @@ dotnet test tests/TaskManagement.Tests/TaskManagement.Tests.csproj --configurati
 ```
 
 The Cobertura XML report is written under `TestResults`. Test results, coverage, logs, and build output are ignored by Git. If a run is interrupted, its generated test database may need manual cleanup; never point tests at the application database.
+
+## Local SonarQube
+
+Use SonarQube **Community Build** with one project key: `task-management`. The local .NET scanner is pinned to 12.1.0 in `dotnet-tools.json`. Analysis is blocked until the server is installed and running; scanner configuration alone does not establish a passing quality gate.
+
+Manual Windows setup (not performed by the project):
+
+1. Install JDK 21, for example by running `winget install --id Microsoft.OpenJDK.21 --exact` yourself. Verify the Java requirements of the Community Build version you download.
+2. Download the Community Build ZIP from [SonarSource](https://www.sonarsource.com/products/sonarqube/downloads/). Extract and start it in PowerShell:
+
+```powershell
+$env:JAVA_HOME = Read-Host 'Full path to the installed JDK 21 folder'
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+java -version
+$zip = Read-Host 'Full path to the downloaded SonarQube Community Build ZIP'
+$installation = Join-Path $env:LOCALAPPDATA 'SonarQube'
+Expand-Archive -LiteralPath $zip -DestinationPath $installation
+$server = Get-ChildItem -LiteralPath $installation -Directory -Filter 'sonarqube*' | Select-Object -First 1
+& (Join-Path $server.FullName 'bin\windows-x86-64\StartSonar.bat')
+```
+
+3. Wait for the server to report that it is operational. Open `http://localhost:9000`, complete first-run sign-in and password change, and create a local project with key `task-management`. Generate a project analysis token under your account's security settings. The bundled database is for local evaluation only; do not connect SonarQube to the application database.
+4. In another PowerShell terminal at the repository root, set the dedicated test connection from the Tests section and run:
+
+```powershell
+$env:SONAR_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host 'SonarQube analysis token' -AsSecureString)).Password
+dotnet tool restore
+& ./scripts/sonar.ps1
+Remove-Item Env:SONAR_TOKEN
+```
+
+The script runs scanner begin, builds the backend and tests, generates fresh OpenCover coverage using the existing collector, submits analysis, and waits for the quality gate. It enables multi-language scanning from the repository root so frontend JavaScript/JSX is included alongside C#. xUnit code is explicitly classified as test code. Generated outputs, dependencies, migrations, logs, and reports are excluded from source analysis. No handwritten application code is excluded. No frontend coverage is supplied: backend coverage is not overall application coverage.
+
+After a successful upload, verify in SonarQube's **Code** view that `backend` C# and `frontend/src` JavaScript/JSX files appear and that tests are classified correctly. Check scanner output for OpenCover parsing and C# coverage import, then inspect covered backend lines in the UI. Review vulnerabilities, hotspots, bugs, duplication, and maintainability findings, and record the actual quality gate result. Do not weaken the gate or mark findings safe without reviewing them.
+
+Scanner arguments receive the token from the environment; never echo it, paste it into documentation, or commit scanner output. A failed build/test stops submission. Fix that failure and start a fresh run. Scanner output is ignored by Git.
+
+Official guidance: [Windows ZIP installation](https://docs.sonarsource.com/sonarqube-community-build/server-installation/from-zip-file/basic-installation), [host requirements](https://docs.sonarsource.com/sonarqube-community-build/server-installation/server-host-requirements), and [multi-language .NET scanning](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/scanners/dotnet/configuring).
 
 ## Build and lint
 

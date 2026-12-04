@@ -7,6 +7,9 @@
 TestResults/
 coverage/
 *.coverage
+.sonarqube/
+.scannerwork/
+.sonar/
 
 # JavaScript dependencies and build output
 node_modules/
