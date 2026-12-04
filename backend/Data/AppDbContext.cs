@@ -13,6 +13,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<ApplicationUser>()
+            .HasIndex(user => user.NormalizedEmail)
+            .HasDatabaseName("EmailIndex")
+            .IsUnique()
+            .HasFilter("[NormalizedEmail] IS NOT NULL");
+
         builder.Entity<ApplicationUser>().HasQueryFilter(user => !user.IsDeleted);
         builder.Entity<ApplicationUser>().Property(user => user.IsDeleted).HasDefaultValue(false);
 

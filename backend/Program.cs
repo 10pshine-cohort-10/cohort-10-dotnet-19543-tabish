@@ -47,7 +47,8 @@ try
 }
 catch (InvalidOperationException exception)
 {
-    Console.Error.WriteLine(exception.Message);
+    // Console writers are synchronous, so run this failure-path write on a worker thread.
+    await Task.Run(() => Console.Error.WriteLine(exception.Message));
     Environment.ExitCode = 1;
     return;
 }
