@@ -1,0 +1,116 @@
+using System.Data.Common;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using TaskManagement.Api.Auth;
+using TaskManagement.Api.Data;
+using TaskManagement.Api.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Connection string 'DefaultConnection' is required.");
+}
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddIdentityCore<ApplicationUser>(options => options.User.RequireUniqueEmail = true)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager();
+
+JwtSettings jwt;
+try
+{
+    jwt = JwtSettings.Load(builder.Configuration);
+}
+catch (InvalidOperationException exception)
+{
+    // Console writers are synchronous, so run this failure-path write on a worker thread.
+    await Task.Run(() => Console.Error.WriteLine(exception.Message));
+    Environment.ExitCode = 1;
+    return;
+}
+builder.Services.AddSingleton(jwt);
+builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.IncludeErrorDetails = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateLifetime = true,
+            RequireExpirationTime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = jwt.SigningKey,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            NameClaimType = "sub",
+            RoleClaimType = "role",
+            ClockSkew = TimeSpan.Zero
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.FindFirst("sub")?.Value;
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                if (string.IsNullOrWhiteSpace(userId)
+                    || !await db.Users.AnyAsync(user => user.Id == userId && !user.IsDeleted,
+                        context.HttpContext.RequestAborted))
+                {
+                    context.Fail("Account is unavailable.");
+                }
+            }
+        };
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddControllers();
+
+var app = builder.Build();
+
+app.UseExceptionHandler(handler => handler.Run(async context =>
+{
+    await Results.Problem("The request could not be completed. Please try again later.",
+        statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
+}));
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapGet("/api/health", () => Results.Ok(new { status = "Healthy" }));
+
+try
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+}
+catch (InvalidOperationException exception)
+{
+    app.Logger.LogError("Identity setup failed: {Message}", exception.Message);
+    Environment.ExitCode = 1;
+    return;
+}
+catch (DbException)
+{
+    app.Logger.LogError("Identity setup failed. Check SQL Server access and apply the database migrations.");
+    Environment.ExitCode = 1;
+    return;
+}
+catch (DbUpdateException)
+{
+    app.Logger.LogError("Identity setup could not save account or role changes. Check the database and retry.");
+    Environment.ExitCode = 1;
+    return;
+}
+
+await app.RunAsync();
