@@ -160,6 +160,27 @@ For production hosting, configure the public API URL before `npm run build` and 
 
 If PowerShell blocks `npm`, use `npm.cmd`.
 
+## Tests
+
+The xUnit suite uses real SQL Server databases. Set a separate test connection string in PowerShell:
+
+```powershell
+$env:TASKMANAGEMENT_TEST_CONNECTION = 'Server=localhost\SQLEXPRESS;Database=TaskManagementTests;Trusted_Connection=True;TrustServerCertificate=True;'
+dotnet test tests/TaskManagement.Tests/TaskManagement.Tests.csproj --configuration Release
+```
+
+The database name must be exactly `TaskManagementTests`. Each integration test creates a fresh `TaskManagementTests_<guid>` database, applies the existing migrations, and deletes only that generated database during cleanup. The configured base database is never used directly. The SQL account needs permission to create and drop test databases. Missing or unsafe configuration fails the tests; there is no fallback to the application database. Authentication secrets are generated in memory for the test host. Tests run sequentially because the host temporarily overrides process environment variables and restores them after each test.
+
+Service tests cover queries and persistence. HTTP tests cover validation and permissions enforced by controllers. No EF InMemory provider or mocking library is used. The public partial `Program` declaration exposes the existing entry point to `WebApplicationFactory` without changing application behavior.
+
+To collect backend coverage:
+
+```sh
+dotnet test tests/TaskManagement.Tests/TaskManagement.Tests.csproj --configuration Release --collect:"XPlat Code Coverage" --results-directory TestResults
+```
+
+The Cobertura XML report is written under `TestResults`. Test results, coverage, logs, and build output are ignored by Git. If a run is interrupted, its generated test database may need manual cleanup; never point tests at the application database.
+
 ## Build and lint
 
 From the repository root:

@@ -156,3 +156,5 @@ app.Lifetime.ApplicationStarted.Register(() =>
     app.Logger.LogInformation("Application started in {Environment}", app.Environment.EnvironmentName));
 
 await app.RunAsync();
+
+public partial class Program { }
