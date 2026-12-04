@@ -50,6 +50,8 @@ For other environments, set `ConnectionStrings__DefaultConnection` through an en
 
 Users and tasks have soft-delete filters. Set `IsDeleted` to `true` to hide a record; do not physically delete it. Task user references are optional so deleted users do not hide active tasks, and user-to-task relationships do not cascade deletions.
 
+The unique email index includes soft-deleted accounts and excludes null emails. Check existing non-null normalized emails for duplicates before applying `MakeEmailIndexUnique`. Resolve any conflicts explicitly; the migration does not delete or merge accounts.
+
 ### Authentication
 
 In PowerShell, set these variables before running the backend:
