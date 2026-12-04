@@ -123,3 +123,17 @@ button.danger:hover:not(:disabled) { background: #fff0f1; }
   .task-filters { align-items: stretch; flex-direction: column; }
   .task-filters select { width: 100%; }
 }
+
+.dashboard-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.dashboard-card { padding: 1.25rem; border: 1px solid #dce3ed; border-radius: 0.5rem; }
+.dashboard-card h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 600; }
+.dashboard-count { margin: 0; font-size: 2rem; line-height: 1.2; font-weight: 700; }
+.dashboard-total { background: #f3f6fa; }
+.dashboard-actions { margin-top: 1.5rem; }
+.dashboard-welcome { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 400px) {
+  .dashboard-summary { grid-template-columns: 1fr; }
+}

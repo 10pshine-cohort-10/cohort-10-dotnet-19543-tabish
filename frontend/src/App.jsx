@@ -6,6 +6,7 @@ import ProfilePage from './pages/ProfilePage'
 import TasksPage from './pages/TasksPage'
 import TaskDetailsPage from './pages/TaskDetailsPage'
 import TaskFormPage from './pages/TaskFormPage'
+import DashboardPage from './pages/DashboardPage'
 import './App.css'
 
 function ProtectedLayout() {
@@ -35,7 +36,7 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route element={<ProtectedLayout />}>
-        <Route path="/dashboard" element={<section className="content-card"><h1>Dashboard</h1><p>Welcome, {user?.userName}. Dashboard statistics will be added in a future update.</p></section>} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/tasks" element={<TasksPage />} />
         <Route path="/tasks/new" element={<TaskFormPage />} />
         <Route path="/tasks/:id" element={<TaskDetailsPage />} />

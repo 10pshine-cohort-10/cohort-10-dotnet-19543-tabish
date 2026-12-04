@@ -150,7 +150,9 @@ Open http://localhost:5173. In PowerShell, use `Copy-Item .env.example .env` to 
 
 `VITE_API_URL` in `frontend/.env` is the API base URL, including `/api`. Restart Vite after changing it. Vite variables are public browser configuration; never put secrets in them. Start the backend using the database and authentication instructions above. Development CORS allows only `http://localhost:5173`; use this hostname and port for the frontend.
 
-Sign up at `/signup`, then log in at `/login`. Dashboard remains a placeholder. `/profile` shows username, email, and roles from the API. The JWT is stored in `sessionStorage` and restored through the profile endpoint after a page refresh. Logout, token expiration, and a protected request returning 401 clear the session and redirect to login. Backend authorization remains responsible for permissions.
+Sign up at `/signup`, then log in at `/login`. `/profile` shows username, email, and roles from the API. The JWT is stored in `sessionStorage` and restored through the profile endpoint after a page refresh. Logout, token expiration, and a protected request returning 401 clear the session and redirect to login. Backend authorization remains responsible for permissions.
+
+The dashboard shows total, pending, in-progress, and completed counts from the task API. Admins see all active tasks; users see their assigned tasks. Counts reload each time you return to the dashboard, and deleted tasks are excluded. Use **View tasks** or **Create Task** to open task management.
 
 Open `/tasks` to view tasks and filter by status or priority. Use **Create Task**, **View**, or **Edit** to manage a task. Admins can assign active users; regular users create and manage tasks assigned to themselves. Due dates use the date and time stored by the API, without a timezone conversion. Deletion asks for confirmation and uses the backend's soft-delete endpoint.
 
