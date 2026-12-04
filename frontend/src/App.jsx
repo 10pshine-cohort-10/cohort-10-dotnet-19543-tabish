@@ -3,6 +3,9 @@ import { useAuth } from './auth/AuthContext'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import ProfilePage from './pages/ProfilePage'
+import TasksPage from './pages/TasksPage'
+import TaskDetailsPage from './pages/TaskDetailsPage'
+import TaskFormPage from './pages/TaskFormPage'
 import './App.css'
 
 function ProtectedLayout() {
@@ -33,7 +36,10 @@ function App() {
       <Route path="/signup" element={<SignupPage />} />
       <Route element={<ProtectedLayout />}>
         <Route path="/dashboard" element={<section className="content-card"><h1>Dashboard</h1><p>Welcome, {user?.userName}. Dashboard statistics will be added in a future update.</p></section>} />
-        <Route path="/tasks" element={<section className="content-card"><h1>Tasks</h1><p>Your task management screen will be added in a future update.</p></section>} />
+        <Route path="/tasks" element={<TasksPage />} />
+        <Route path="/tasks/new" element={<TaskFormPage />} />
+        <Route path="/tasks/:id" element={<TaskDetailsPage />} />
+        <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />

@@ -91,18 +91,22 @@ export default function AuthProvider({ children }) {
     setToken(result.token)
   }
 
-  const refreshProfile = useCallback(async (signal) => {
+  const request = useCallback(async (path, options = {}) => {
     try {
-      const profile = validateProfile(await apiRequest('/auth/profile', { token, signal }))
-      if (!signal?.aborted) setUser(profile)
+      return await apiRequest(path, { ...options, token })
     } catch (error) {
       if (error.status === 401) logout('Your session is no longer valid. Please log in again.')
       throw error
     }
   }, [token, logout])
 
+  const refreshProfile = useCallback(async (signal) => {
+    const profile = validateProfile(await request('/auth/profile', { signal }))
+    if (!signal?.aborted) setUser(profile)
+  }, [request])
+
   return (
-    <AuthContext.Provider value={{ user, loading, notice, login, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, loading, notice, login, logout, refreshProfile, request }}>
       {children}
     </AuthContext.Provider>
   )
