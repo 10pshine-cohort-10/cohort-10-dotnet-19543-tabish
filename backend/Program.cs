@@ -21,11 +21,10 @@ builder.Services.AddSerilog(configuration => configuration
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Fatal)
     .MinimumLevel.Override("Microsoft.AspNetCore.Authentication", LogEventLevel.Fatal)
     .Enrich.FromLogContext()
-    .WriteTo.Console()
-    .WriteTo.File(
+    .WriteTo.Async(sinks => sinks.Console().WriteTo.File(
         Path.Combine(builder.Environment.ContentRootPath, "logs", "app-.log"),
         rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: retainedLogFileCount));
+        retainedFileCountLimit: retainedLogFileCount), blockWhenFull: true));
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
